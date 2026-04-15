@@ -16,7 +16,8 @@ namespace esphome
             auto chr = client->get_characteristic(this->service_uuid, this->characteristic_uuid);
             if (chr == nullptr)
             {
-                ESP_LOGW(TAG, "[%s] characteristic uuid=%s not found", this->component_->get_name().c_str(), this->characteristic_uuid.to_string().c_str());
+                char characteristic_uuid_str[UUID_STR_LEN];
+                ESP_LOGW(TAG, "[%s] characteristic uuid=%s not found", this->component_->get_name().c_str(), this->characteristic_uuid.to_str(characteristic_uuid_str));
                 return false;
             }
 
@@ -128,6 +129,38 @@ namespace esphome
             // TODO: it would be great to add actual error code to binary_sensor state attributes, but I'm not sure how to achieve that
             if (this->component_->problems() != nullptr)
                 this->component_->problems()->publish_state(e_data->E9_VALVE_DOES_NOT_CLOSE || e_data->E10_INVALID_TIME || e_data->E14_LOW_BATTERY || e_data->E15_VERY_LOW_BATTERY);
+            
+            string problems = "";
+
+            if (e_data->E9_VALVE_DOES_NOT_CLOSE)
+                problems += "Valve Stuck";
+            
+            if (e_data->E10_INVALID_TIME)
+            {
+                if (problems.size() > 0)
+                    problems += " | ";
+                
+                problems += "Invalid Time";
+            }
+
+            if (e_data->E14_LOW_BATTERY)
+            {
+                if (problems.size() > 0)
+                    problems += " | ";
+                
+                problems += "Low Battery";
+            }
+
+            if (e_data->E15_VERY_LOW_BATTERY)
+            {
+                if (problems.size() > 0)
+                    problems += " | ";
+                
+                problems += "Very Low Battery";
+            }
+
+            if (this->component_->problems_detail() != nullptr)
+                this->component_->problems_detail()->publish_state(problems);
         }
 
         bool SecretKeyProperty::init_handle(BLEClient *client)
